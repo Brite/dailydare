@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>DailyDare — Challenge Rewards</title>
+
+  <!-- icons (optional) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+  <style>
+    :root{
+      --bg1:#3b1d82; 
+      --bg2:#1e3a8a;
+      --card: rgba(255,255,255,0.06);
+      --accent:#ffd166;
+      --accent-2:#ff8a65;
+      --muted:#ffffffb3;
+      --glass-border: 1px solid rgba(255,255,255,0.06);
+    }
+    *{box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      background:linear-gradient(180deg,var(--bg1),var(--bg2));
+      color:white;
+    }
+    .app-container{
+      width:100%;
+      max-width:420px;
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+      position:relative;
+    }
+
+    /* ============ HEADER + LOGO ANIMATION ============ */
+    header{
+      padding:20px 16px 6px 16px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+
+    /* Logo wrapper to keep original design */
+    .logo-wrap{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+
+    /* Two-circle "DD" mark */
+    .dd-mark{
+      width:56px;
+      height:56px;
+      position:relative;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+    }
+
+    .dd-circle{
+      width:40px;
+      height:40px;
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#111;
+      font-weight:800;
+      position:absolute;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .dd-circle.left{
+      left:0;
+      background: linear-gradient(180deg,#ffb199,#ffefba);
+      transform-origin:center;
+    }
+    .dd-circle.right{
+      right:0;
+      background: linear-gradient(180deg,#c9ffbf,#ff9a9e);
+      transform-origin:center;
+    }
+
+    /* Wordmark (letters hidden initially) */
+    .wordmark{
+      display:flex;
+      align-items:center;
+      gap:6px;
+      overflow:visible;
+      height:40px;
+      margin-left:6px;
+    }
+    .wordmark .word{
+      font-size:18px;
+      font-weight:800;
+      letter-spacing:0.6px;
+      opacity:0;
+      transform: translateY(6px) scale(0.98);
+      display:inline-block;
+      color: #fff;
+    }
+
+    /* small subtitle (streak) next to logo — kept from original */
+    .meta {
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+    }
+    .meta .name { font-weight:800; font-size:16px; }
+    .meta .sub { font-size:12px; color:var(--muted) }
+
+    /* ---------- Animation keyframes ---------- */
+
+    /* 1) initial separate Ds wobble slightly */
+    @keyframes ddWobbleLeft {
+      0% { transform: translateX(-4px) rotate(0deg) scale(1); }
+      50% { transform: translateX(-2px) rotate(-8deg) scale(1.02); }
+      100% { transform: translateX(-4px) rotate(0deg) scale(1); }
+    }
+    @keyframes ddWobbleRight {
+      0% { transform: translateX(4px) rotate(0deg) scale(1); }
+      50% { transform: translateX(2px) rotate(8deg) scale(1.02); }
+      100% { transform: translateX(4px) rotate(0deg) scale(1); }
+    }
+
+    /* 2) move together and scale down slightly */
+    @keyframes ddMerge {
+      0% { transform: translateX(0) scale(1); opacity:1; }
+      50% { transform: translateX(0) scale(0.86) rotate(-6deg); opacity:1; }
+      100% { transform: translateX(0) scale(0.75) rotate(0deg); opacity:1; }
+    }
+
+    /* 3) float-up + fade in wordmark letters (stagger) */
+    @keyframes letterIn {
+      from { opacity:0; transform: translateY(8px) scale(0.98); filter: blur(1px); }
+      to   { opacity:1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    /* Small gentle glow on finished brand */
+    @keyframes logoGlow {
+      0% { box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+      50% { box-shadow: 0 12px 36px rgba(255,210,100,0.12); }
+      100% { box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+    }
+
+    /* ---------- Classes applied by JS to orchestrate animation ---------- */
+
+    .initial-left { animation: ddWobbleLeft 1.6s ease-in-out infinite; }
+    .initial-right { animation: ddWobbleRight 1.6s ease-in-out infinite; }
+
+    .merge-left { animation: ddMerge 420ms cubic-bezier(.2,.9,.2,1) forwards; transform-origin:center; left:8px !important; }
+    .merge-right { animation: ddMerge 420ms cubic-bezier(.2,.9,.2,1) forwards; transform-origin:center; right:8px !important; }
+
+    .wordmark.revealed .word {
+      animation: letterIn 420ms cubic-bezier(.2,.9,.2,1) forwards;
+    }
+
+    /* stagger each letter via nth-child */
+    .wordmark.revealed .word:nth-child(1){ animation-delay: 200ms; }
+    .wordmark.revealed .word:nth-child(2){ animation-delay: 260ms; }
+    .wordmark.revealed .word:nth-child(3){ animation-delay: 320ms; }
+    .wordmark.revealed .word:nth-child(4){ animation-delay: 380ms; }
+    .wordmark.revealed .word:nth-child(5){ animation-delay: 440ms; }
+    .wordmark.revealed .word:nth-child(6){ animation-delay: 500ms; }
+    .wordmark.revealed .word:nth-child(7){ animation-delay: 560ms; }
+    .wordmark.revealed .word:nth-child(8){ animation-delay: 620ms; }
+    .wordmark.revealed .word:nth-child(9){ animation-delay: 680ms; }
+    .wordmark.revealed .word:nth-child(10){ animation-delay: 740ms; }
+
+    /* final subtle glow */
+    .finished { animation: logoGlow 2.2s ease-in-out infinite; }
+
+    /* small responsive adjustments */
+    @media(max-width:420px){
+      .dd-mark{ width:48px; height:48px }
+      .dd-circle{ width:34px; height:34px; font-size:14px; }
+      .wordmark .word{ font-size:16px }
+    }
+
+    /* ===== rest of the app styling (kept minimal to preserve your design) ===== */
+    .content { padding: 8px 16px 90px 16px; }
+    .card { background: var(--card); border-radius:16px; padding:14px; margin-bottom:12px; border:var(--glass-border); }
+    .progress-container { width:160px; height:160px; margin:0 auto; display:flex; align-items:center; justify-content:center; position:relative; }
+    .progress-container svg { width:100%; height:100%; transform:rotate(-90deg); display:block; }
+    .progress-bg { stroke: rgba(255,255,255,0.06); stroke-width:12; fill:none; }
+    .progress-bar { stroke: url(#grad1); stroke-width:12; fill:none; stroke-linecap:round; transition: stroke-dashoffset .35s ease; }
+    footer{ height:72px; position:fixed; left:50%; transform:translateX(-50%); bottom:14px; width:360px; max-width:92%; display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-radius:24px; background:rgba(0,0,0,0.35); box-shadow:0 10px 30px rgba(0,0,0,0.45); backdrop-filter: blur(6px); }
+    .tab { color:var(--muted); text-align:center; flex:1; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 6px; border-radius:12px; }
+    .tab.active { color:var(--accent); background: rgba(255,255,255,0.03); }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+
+    <header>
+      <!-- Logo + meta area (we keep original layout so design stays identical) -->
+      <div class="logo-wrap" aria-hidden="false">
+        <div class="dd-mark" id="ddMark" title="DailyDare">
+          <div class="dd-circle left initial-left" id="ddLeft">D</div>
+          <div class="dd-circle right initial-right" id="ddRight">D</div>
+        </div>
+
+        <!-- Wordmark letters (split to animate per-letter) -->
+        <div class="wordmark" id="wordmark" aria-hidden="true" style="margin-left:8px;">
+          <span class="word">D</span><span class="word">a</span><span class="word">i</span><span class="word">l</span><span class="word">y</span>
+          <span class="word">D</span><span class="word">a</span><span class="word">r</span><span class="word">e</span>
+        </div>
+      </div>
+
+      <!-- Keep existing meta on the right (balance) so design does not change -->
+      <div style="text-align:right;">
+        <div style="font-size:13px;color:rgba(255,255,255,0.75)">Alex</div>
+        <div style="font-weight:800;font-size:18px">1713.20€</div>
+      </div>
+    </header>
+
+    <!-- CONTENT: kept same sections as earlier so design unchanged -->
+    <main class="content" id="home">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-weight:800">Streak: 3 days</div>
+            <div style="font-size:13px;color:var(--muted)">Keep it up!</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:13px;color:var(--muted)">Balance</div>
+            <div style="font-weight:800;font-size:18px">1713.20€</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="padding-bottom:18px;">
+        <div class="progress-container" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ffd166" />
+                <stop offset="100%" stop-color="#ff8a65" />
+              </linearGradient>
+            </defs>
+            <circle class="progress-bg" cx="60" cy="60" r="48"></circle>
+            <circle class="progress-bar" id="ringFill" cx="60" cy="60" r="48" stroke-dasharray="301.44" stroke-dashoffset="301.44"></circle>
+          </svg>
+          <div style="position:absolute;text-align:center">
+            <div id="stepsDisplay" style="font-weight:800;font-size:22px">0</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:6px">Steps today<br>Daily goal: 3300</div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;margin-top:12px">
+          <button class="btn" id="activateBoost" style="padding:8px 12px;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#111;font-weight:800">Activate 2X Boost</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:800">Invite friends & win $10</div>
+            <div style="font-size:13px;color:var(--muted);margin-top:6px">Share your link and earn bonuses when friends complete their first challenge.</div>
+          </div>
+          <button class="btn" id="inviteBtn" style="background:linear-gradient(90deg,#baffc9,#9ef7ff);color:#042">Invite</button>
+        </div>
+      </div>
+
+      <!-- small cards -->
+      <div style="display:flex;gap:10px;margin-bottom:12px;overflow:auto;padding-bottom:6px">
+        <div class="card" style="min-width:150px;background:linear-gradient(90deg,#b3ffda,#d7f6ff);color:#042">
+          <div style="font-weight:800">Your Monthly Recap</div>
+          <div style="font-size:13px;margin-top:6px">See how much you earned</div>
+        </div>
+        <div class="card" style="min-width:150px;background:linear-gradient(90deg,#ffd166,#ff9a65);color:#042">
+          <div style="font-weight:800">$20 Referral Bonus</div>
+          <div style="font-size:13px;margin-top:6px">Invite 1 friend</div>
+        </div>
+      </div>
+
+      <!-- tasks (kept simple) -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:800">Walk 3,000 steps</div>
+            <div style="font-size:13px;color:var(--muted);margin-top:6px" id="walkText">0 / 3000 steps · Reward 0.6€</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+            <button class="btn" id="simWalk" style="padding:6px 10px;background:rgba(255,255,255,0.04);">+1000</button>
+            <button class="btn" id="completeWalk" style="padding:6px 10px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#111">0.6€</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:800">Bike 5 km</div>
+            <div style="font-size:13px;color:var(--muted);margin-top:6px" id="bikeText">0 / 5 km · Reward 1.2€</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+            <button class="btn" id="simBike" style="padding:6px 10px;background:rgba(255,255,255,0.04);">+1</button>
+            <button class="btn" id="completeBike" style="padding:6px 10px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#111">1.2€</button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Bottom frozen nav (keeps original look) -->
+    <footer role="navigation" aria-label="Main tabs">
+      <div class="tab active" data-tab="home" id="tabHome"><i class="fa-solid fa-house"></i><div style="font-size:12px">Home</div></div>
+      <div class="tab" data-tab="boosts" id="tabBoosts"><i class="fa-solid fa-bolt"></i><div style="font-size:12px">Boosts</div></div>
+      <div class="tab" data-tab="profile" id="tabProfile"><i class="fa-solid fa-user"></i><div style="font-size:12px">Profile</div></div>
+    </footer>
+
+  </div>
+
+  <script>
+    /* ========== LOGO ANIMATION ORCHESTRATION ========== */
+    (function(){
+      const left = document.getElementById('ddLeft');
+      const right = document.getElementById('ddRight');
+      const wordmark = document.getElementById('wordmark');
+      const ddMark = document.getElementById('ddMark');
+
+      // Play animation sequence once on load:
+      // 1) initial wobble (CSS infinite) already applied via class initial-left/right
+      // 2) after delay, merge two Ds: move them slightly toward center and scale
+      // 3) reveal wordmark letters in staggered fashion
+      // 4) add final subtle glow class
+
+      function startLogoSequence(){
+        // stop wobble by removing those classes
+        left.classList.remove('initial-left');
+        right.classList.remove('initial-right');
+
+        // apply merge classes (which animate to a compact state)
+        left.classList.add('merge-left');
+        right.classList.add('merge-right');
+
+        // after merge animation, reveal wordmark
+        setTimeout(()=>{
+          wordmark.classList.add('revealed');
+
+          // after letters in, mark finished (glow)
+          setTimeout(()=>{
+            ddMark.classList.add('finished');
+          }, 900);
+
+        }, 480); // merge duration ~420ms, add small buffer
+      }
+
+      // trigger once after small delay so user sees wobble at first
+      setTimeout(startLogoSequence, 900);
+
+      // also trigger when user clicks logo (replay)
+      ddMark.addEventListener('click', ()=>{
+        // reset
+        ddMark.classList.remove('finished');
+        wordmark.classList.remove('revealed');
+        left.classList.remove('merge-left'); right.classList.remove('merge-right');
+        // small timeout to allow reflow
+        setTimeout(()=>{
+          left.classList.add('initial-left');
+          right.classList.add('initial-right');
+        }, 40);
+        setTimeout(startLogoSequence, 620);
+      });
+    })();
+
+
+    /* ========== RING + APP LOGIC (kept minimal, functional) ========== */
+    (function(){
+      const ring = document.getElementById('ringFill');
+      const stepsDisplay = document.getElementById('stepsDisplay');
+      const walkText = document.getElementById('walkText');
+      const bikeText = document.getElementById('bikeText');
+      const simWalk = document.getElementById('simWalk');
+      const completeWalk = document.getElementById('completeWalk');
+      const simBike = document.getElementById('simBike');
+      const completeBike = document.getElementById('completeBike');
+      const inviteBtn = document.getElementById('inviteBtn');
+      const activateBoost = document.getElementById('activateBoost');
+
+      // state
+      let steps = 0;
+      let goal = 3300;
+      let bike = 0;
+      let bikeGoal = 5;
+      let balance = 1713.20;
+      let boostActive = false;
+      let history = [];
+
+      // ring geometry
+      const r = 48;
+      const circumference = 2 * Math.PI * r;
+      ring.style.strokeDasharray = circumference;
+      ring.style.strokeDashoffset = circumference;
+
+      function setRing(percent){
+        const offset = circumference * (1 - Math.min(1, percent/100));
+        ring.style.strokeDashoffset = offset;
+      }
+
+      function refreshUI(){
+        const percent = Math.round((steps/goal)*100);
+        setRing(percent);
+        stepsDisplay.textContent = steps;
+        walkText.textContent = `${steps} / ${goal} steps · Reward 0.6€`;
+        bikeText.textContent = `${bike} / ${bikeGoal} km · Reward 1.2€`;
+      }
+
+      // simulate buttons
+      simWalk.addEventListener('click', ()=>{
+        steps = Math.min(goal, steps + 1000);
+        refreshUI();
+      });
+      simBike.addEventListener('click', ()=>{
+        bike = Math.min(bikeGoal, bike + 1);
+        refreshUI();
+      });
+
+      // complete actions
+      completeWalk.addEventListener('click', ()=>{
+        if(steps < goal){ alert('Not completed yet'); return; }
+        const reward = boostActive ? 1.2 : 0.6;
+        balance = +(balance + reward).toFixed(2);
+        history.unshift({title:'Walk 3,000 steps', amount: reward, time: new Date().toLocaleString(), note: boostActive ? '2x' : ''});
+        steps = 0;
+        boostActive = false;
+        refreshUI();
+        alert('You earned ' + reward + '€');
+      });
+
+      completeBike.addEventListener('click', ()=>{
+        if(bike < bikeGoal){ alert('Not completed yet'); return; }
+        const reward = boostActive ? 2.4 : 1.2;
+        balance = +(balance + reward).toFixed(2);
+        history.unshift({title:'Bike 5 km', amount: reward, time: new Date().toLocaleString(), note: boostActive ? '2x' : ''});
+        bike = 0;
+        boostActive = false;
+        refreshUI();
+        alert('You earned ' + reward + '€');
+      });
+
+      // invite (copy demo link)
+      inviteBtn.addEventListener('click', ()=>{
+        const link = 'https://daily-dare.app/invite/ABC' + Math.floor(Math.random()*9000+1000);
+        navigator.clipboard?.writeText(link).then(()=> {
+          alert('Invite link copied to clipboard!');
+        }).catch(()=> prompt('Copy this link:', link));
+      });
+
+      // boost toggle
+      activateBoost.addEventListener('click', ()=>{
+        boostActive = !boostActive;
+        activateBoost.textContent = boostActive ? '2X Boost Active' : 'Activate 2X Boost';
+        activateBoost.style.background = boostActive ? 'linear-gradient(90deg,#ffe29f,#ffb86b)' : 'linear-gradient(90deg,var(--accent),var(--accent-2))';
+      });
+
+      // BASIC TAB LOGIC (keeps original design; you can expand)
+      const tabs = document.querySelectorAll('.tab');
+      const home = document.querySelector('main');
+      const boosts = document.getElementById('boosts');
+      const profile = document.getElementById('profile');
+      tabs.forEach(t=>{
+        t.addEventListener('click', ()=>{
+          tabs.forEach(x=>x.classList.remove('active'));
+          t.classList.add('active');
+          const tab = t.getAttribute('data-tab');
+          // hide/show by simple style (we retain your layout)
+          if(tab === 'home'){
+            home.style.display = ''; boosts.style.display = 'none'; profile.style.display = 'none';
+          } else if(tab === 'boosts'){
+            home.style.display = 'none'; boosts.style.display = ''; profile.style.display = 'none';
+          } else {
+            home.style.display = 'none'; boosts.style.display = 'none'; profile.style.display = '';
+          }
+        });
+      });
+
+      // initialize views
+      boosts.style.display = 'none';
+      profile.style.display = 'none';
+      refreshUI();
+
+      // expose for debug
+      window.__DailyDare = { refreshUI };
+    })();
+  </script>
+</body>
+</html>
